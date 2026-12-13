@@ -1,6 +1,23 @@
 # TrueSearch
 
-Research-grade ingestion and AI extraction for sargassum / macroalgae pyrolysis literature, with **click-through provenance** (verbatim `source_snippet` per metric), MongoDB storage, and a human validation UI.
+An LLM pipeline for pulling quantitative evidence out of scientific literature, with every extracted value tied back to the sentence it came from.
+
+I built it for Nori Power, where we needed numbers like pyrolysis temperatures, biochar yields, feedstock prices and how much sargassum washes up in Florida, scattered across a large and inconsistent literature. Reading them by hand did not scale, and plain LLM summaries could not be trusted because there was no way to check where a number came from.
+
+## Approach
+
+- **Provenance first.** The model must return strict JSON (`metric`, `value`, `confidence_score`, `source_snippet`, optional `section`), validated with Zod. Each value carries the sentence the model says it copied from the source, and the prompt tells it to omit anything the text does not state.
+- **Human in the loop.** Extractions are stored with a validation status and nothing counts as reviewed until someone approves, edits or rejects it in the review UI, with the snippet shown beside the value.
+- **High-recall retrieval.** A metric query is expanded by an LLM into 5 to 8 variants with aliases and unit variants (with a deterministic fallback if no model is available), then run against Semantic Scholar, Crossref and targeted web sources, de-duplicated by DOI and title.
+- **Deterministic normalization.** Prices and quantities are converted to USD per metric ton and tons by rule-based parsing with static FX rates, with no LLM involved. Each conversion records its own confidence and warnings, and summaries are weighted by extraction confidence × normalization confidence.
+- **Resilience.** Gemini is the primary model, with automatic fallback to OpenRouter on rate-limit or quota errors.
+
+## Limitations
+
+- There is no benchmark of extraction accuracy yet (no labeled set measuring precision and recall against hand-extracted values). Human review is the current safeguard.
+- The server does not yet check that `source_snippet` actually appears in the document text. That check would be cheap to add and would catch fabricated snippets automatically.
+- In metric search, papers are read from their title and abstract, and web sources from scraped HTML. Full-text extraction requires parsing a local PDF through GROBID.
+- Normalization covers price and mass units with fixed exchange rates, and other metric families are stored as extracted.
 
 ## Architecture
 
