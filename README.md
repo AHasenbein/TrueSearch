@@ -116,4 +116,4 @@ Run response includes:
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
